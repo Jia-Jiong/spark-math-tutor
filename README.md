@@ -16,9 +16,14 @@ Spark 关注多轮辅导中教师该在什么时候介入、给多少提示。�
 | 学生 | Llama-3.1-8B-Instruct | 写初稿、回应提示、课后独立解题。比较教师版本时固定学生。 |
 | 训练裁判 | Qwen3.8-27B | 阅读师生对话，判断泄题和教学风格，为教师提供奖励信号。 |
 
-运行记录中，混元学生实验使用 Qwen3.8-27B-FP8 作训练裁判，沿用首轮训练方案的 Llama FP8 实验使用 Qwen2.5-14B-Instruct-AWQ。独立盲评配置另用 GLM-4-9B-0414。现有记录尚不足以将下方的泄题率对应到某一次具体的裁判运行。
-
 公开评测工具用 Python 编排课堂，通过独立的 Chat Completions 端点调用教师和学生。数学正确性由程序从最终答案中提取数值，并用分数精确比较。要检查教师哪句话泄了题，可另接审阅模型，它会返回判断和引用的对话依据。见[端点客户端](spark_tutor/endpoint.py)和[泄题审阅](spark_tutor/judge.py)。
+
+### 训练核心
+
+[`spark_tutor/learning/`](spark_tutor/learning/)包含可单独复用的实现。师生对话用作完整上下文，计算策略损失时只取教师生成的位置。裁判投票按课堂轨迹 ID 对齐，决定扣分所需的票已齐时就停止请求。
+
+- [教师 token 打分](spark_tutor/learning/spark_logps.py)和 [GRPO 损失](spark_tutor/learning/surrogate.py)使用 PyTorch。
+- [裁判投票调度](spark_tutor/learning/judge_schedule.py)、[轨迹匹配](spark_tutor/learning/trajectory_ids.py)和[收益分配](spark_tutor/learning/teaching_signal.py)独立于训练启动流程。
 
 ## 评测结果
 
