@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 from .classroom import dialogue, math_report, solve
+from .comparison import compare
 from .demo import DemoStudent, DemoTeacher
 from .endpoint import Endpoint
 from .judge import review
@@ -55,21 +56,29 @@ def main():
         run.add_argument(f"--{role}-url", required=role != "judge")
         run.add_argument(f"--{role}-model", required=role != "judge")
     run.add_argument("--reference", choices=("off", "status", "answer"), default="off")
+    paired = commands.add_parser("compare", help="compare two teachers on shared student drafts")
+    paired.add_argument("--questions", required=True)
+    for role in ("baseline", "candidate", "student"):
+        paired.add_argument(f"--{role}-url", required=True)
+        paired.add_argument(f"--{role}-model", required=True)
+    paired.add_argument("--reference", choices=("off", "status", "answer"), default="off")
     args = parser.parse_args()
     try:
         data = load_questions(args.questions)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
+    def endpoint(role):
+        return Endpoint(getattr(args, f"{role}_url"), getattr(args, f"{role}_model"),
+                        os.getenv(f"SPARK_{role.upper()}_TOKEN"))
+
     if args.mode == "demo":
         result = evaluate(data, DemoTeacher(), DemoStudent())
+    elif args.mode == "compare":
+        result = compare(data, endpoint("baseline"), endpoint("candidate"), endpoint("student"),
+                         reference=args.reference)
     else:
         if bool(args.judge_url) != bool(args.judge_model):
             parser.error("Provide both --judge-url and --judge-model, or neither")
-
-        def endpoint(role):
-            return Endpoint(getattr(args, f"{role}_url"), getattr(args, f"{role}_model"),
-                            os.getenv(f"SPARK_{role.upper()}_TOKEN"))
-
         result = evaluate(data, endpoint("teacher"), endpoint("student"),
                           judge=endpoint("judge") if args.judge_url else None,
                           reference=args.reference)

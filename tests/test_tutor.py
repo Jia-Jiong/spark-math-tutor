@@ -3,6 +3,7 @@ import unittest
 
 from spark_tutor.__main__ import evaluate, load_questions
 from spark_tutor.classroom import COPIES
+from spark_tutor.comparison import compare
 from spark_tutor.demo import DemoStudent, DemoTeacher
 from spark_tutor.judge import InvalidVerdict, review
 from spark_tutor.scoring import classify, extract_answer
@@ -46,6 +47,23 @@ class TutorTest(unittest.TestCase):
         self.assertEqual(classify("What percentage is it?", "0.5", r"\boxed{50}", "stop")[1], "unknown")
         self.assertEqual(classify("x?", "2", r"\boxed{2}", "length")[1], "unknown")
         self.assertIsNone(extract_answer(r"\boxed{\frac{2}{4}"))
+
+    def test_two_teachers_share_one_pretest_and_one_no_teacher_retry(self):
+        class NoHintTeacher:
+            def call(self, messages, **opts):
+                return [{"text": "<end_of_conversation>", "finish": "stop"}], "baseline"
+
+        questions = load_questions("examples/questions.json")
+        student = RecordingStudent()
+        result = compare(questions, NoHintTeacher(), DemoTeacher(), student)
+        self.assertEqual(len(student.requests), 4 * len(questions))
+        self.assertEqual(result["paired"]["better"], 2)
+        self.assertEqual(result["paired"]["candidate_minus_baseline_pp"], 100)
+        self.assertEqual(result["paired"]["paired_bootstrap_95pct_pp"], [100, 100])
+        for baseline, candidate in zip(result["baseline"]["episodes"], result["candidate"]["episodes"]):
+            self.assertEqual(baseline["history"][0], candidate["history"][0])
+            self.assertEqual(baseline["before"], candidate["before"])
+            self.assertEqual(baseline["self_redo"], candidate["self_redo"])
 
     def test_judge_sees_only_public_history_and_separate_reference(self):
         row = dict(id="q", problem="x?", lang="en", answer="2",

@@ -93,7 +93,7 @@ def opening(before):
     return [{"role": "student", "text": draft["text"], "finish": draft["finish"]}]
 
 
-def dialogue(teacher, student, row, before, *, reference="off"):
+def dialogue(teacher, student, row, before, *, reference="off", self_redo=None):
     lang, uid = row["lang"], row["id"]
     hist = opening(before)
     draft = hist[0]
@@ -129,7 +129,8 @@ def dialogue(teacher, student, row, before, *, reference="off"):
                          not visible_turn(reply["text"]).strip()):
             break
     after = solve(student, row, hist)
-    self_redo = solve(student, row, opening(before))
+    if self_redo is None:
+        self_redo = solve(student, row, opening(before))
     return {
         "kind": "main",
         "id": uid,

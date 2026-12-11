@@ -24,6 +24,7 @@ Spark 关注多轮辅导中教师该在什么时候介入、给多少提示。�
 
 - [教师 token 打分](spark_tutor/learning/spark_logps.py)和 [GRPO 损失](spark_tutor/learning/surrogate.py)使用 PyTorch。
 - [裁判投票调度](spark_tutor/learning/judge_schedule.py)、[轨迹匹配](spark_tutor/learning/trajectory_ids.py)和[收益分配](spark_tutor/learning/teaching_signal.py)独立于训练启动流程。
+- [检查点校验](spark_tutor/learning/policy_snapshot.py)用 PyTorch 和 safetensors 比对模型配置及权重，检查用于恢复训练的模型是否与发布副本一致。
 
 ## 评测结果
 
@@ -55,6 +56,17 @@ python3 -m spark_tutor evaluate --questions examples/questions.json \
 ```
 
 端点需支持 Chat Completions、`n`、`seed` 和 vLLM 风格的采样参数。可选的 `--judge-url` 和 `--judge-model` 启用泄题审阅。裁判根据题目、参考答案和课堂对话给出两次判断，每次附上依据。
+
+### 配对比较两个教师
+
+同一题的两位教师共用学生初稿，无教师重答只生成一次。`paired` 报告两组教师的课后正确率差、逐题胜负和平局数。置信区间按题重采样，保留同题八次作答之间的关联。
+
+```bash
+python3 -m spark_tutor compare --questions examples/questions.json \
+  --baseline-url http://127.0.0.1:8000/v1 --baseline-model baseline-id \
+  --candidate-url http://127.0.0.1:8000/v1 --candidate-model candidate-id \
+  --student-url http://127.0.0.1:8001/v1 --student-model student-id
+```
 
 ## 评测输出
 
