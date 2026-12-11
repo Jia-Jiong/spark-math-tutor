@@ -1,0 +1,4 @@
+[
+  {"id": "length-zh", "lang": "zh", "problem": "一根绳子长 1 米，另一根长 50 厘米。两根加起来是多少厘米？", "answer": "150"},
+  {"id": "length-en", "lang": "en", "problem": "A ribbon is 1 metre long and a second ribbon is 50 centimetres long. What is their total length in centimetres?", "answer": "150"}
+]
